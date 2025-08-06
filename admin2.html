@@ -1,0 +1,4040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Internship Manager</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #4361ee;
+            --secondary: #3f37c9;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --info: #4895ef;
+            --dark: #2b2d42;
+            --light: #f8f9fa;
+            --sidebar-width: 250px;
+            --header-height: 60px;
+            --card-radius: 12px;
+            --transition: all 0.3s ease;
+        }
+
+        body {
+            background-color: #f0f2f5;
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+            color: #333;
+        }
+
+        /* Sidebar Styles */
+        .sidebar {
+            width: var(--sidebar-width);
+            background: linear-gradient(to bottom, var(--primary), var(--secondary));
+            color: white;
+            height: 100vh;
+            position: fixed;
+            transition: var(--transition);
+            z-index: 100;
+            box-shadow: 3px 0 10px rgba(0,0,0,0.1);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-header img {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-bottom: 10px;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .sidebar-header h3 {
+            font-weight: 600;
+            font-size: 1.2rem;
+        }
+
+        .sidebar-menu {
+            padding: 20px 0;
+        }
+
+        .sidebar-menu ul {
+            list-style: none;
+        }
+
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            padding: 15px 20px;
+            color: rgba(255,255,255,0.8);
+            text-decoration: none;
+            transition: var(--transition);
+            font-size: 16px;
+            border-left: 4px solid transparent;
+        }
+
+        .sidebar-menu li a:hover, .sidebar-menu li a.active {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border-left: 4px solid var(--success);
+        }
+
+        .sidebar-menu li a i {
+            margin-right: 12px;
+            font-size: 18px;
+            width: 24px;
+            text-align: center;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: var(--sidebar-width);
+            transition: var(--transition);
+        }
+
+        /* Header */
+        .header {
+            height: var(--header-height);
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+        }
+
+        .user-profile {
+            display: flex;
+            align-items: center;
+            margin-left: 20px;
+            cursor: pointer;
+        }
+
+        .user-profile img {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 10px;
+            border: 2px solid var(--success);
+        }
+
+        /* Content Area */
+        .content {
+            padding: 25px;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-header h2 {
+            font-size: 28px;
+            color: var(--dark);
+            margin-bottom: 5px;
+        }
+
+        .page-header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        /* Dashboard Cards */
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            border-radius: var(--card-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            padding: 20px;
+            transition: var(--transition);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.1);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+        }
+
+        .card.total::before { background: var(--primary); }
+        .card.approved::before { background: var(--success); }
+        .card.rejected::before { background: var(--danger); }
+        .card.pending::before { background: var(--warning); }
+        .card.tasks::before { background: var(--info); }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .card-header h3 {
+            font-size: 18px;
+            color: var(--dark);
+        }
+
+        .card-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .card-icon.total { background: rgba(67, 97, 238, 0.1); color: var(--primary); }
+        .card-icon.approved { background: rgba(76, 201, 240, 0.1); color: var(--success); }
+        .card-icon.rejected { background: rgba(247, 37, 133, 0.1); color: var(--danger); }
+        .card-icon.pending { background: rgba(248, 150, 30, 0.1); color: var(--warning); }
+        .card-icon.tasks { background: rgba(72, 149, 239, 0.1); color: var(--info); }
+
+        .card-value {
+            font-size: 28px;
+            font-weight: 700;
+            margin: 5px 0;
+        }
+
+        .card-text {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Tables */
+        .table-container {
+            background: white;
+            border-radius: var(--card-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            overflow: hidden;
+            margin-bottom: 30px;
+            overflow-x: auto;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .table-header h3 {
+            color: var(--dark);
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn i {
+            margin-right: 8px;
+        }
+
+        .btn-sm {
+            padding: 6px 12px;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--secondary);
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #3bb1d6;
+            transform: translateY(-2px);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #d31a6b;
+            transform: translateY(-2px);
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #e08a1e;
+            transform: translateY(-2px);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 800px;
+        }
+
+        th, td {
+            padding: 15px 20px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            color: var(--dark);
+            font-weight: 600;
+        }
+
+        tr:hover {
+            background-color: #f8f9fa;
+        }
+
+        .status {
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-block;
+        }
+
+        .status.current {
+            background: rgba(76, 201, 240, 0.1);
+            color: var(--success);
+        }
+
+        .status.completed {
+            background: rgba(72, 149, 239, 0.1);
+            color: var(--info);
+        }
+
+        .status.pending {
+            background: rgba(248, 150, 30, 0.1);
+            color: var(--warning);
+        }
+
+        .status.rejected {
+            background: rgba(247, 37, 133, 0.1);
+            color: var(--danger);
+        }
+
+        /* Form Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: var(--card-radius);
+            width: 90%;
+            max-width:800px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            animation: modalFade 0.3s ease;
+            padding: 25px;
+        }
+
+        .modal-header {
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .modal-header h3 {
+            color: var(--dark);
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--dark);
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border 0.3s;
+        }
+
+        .form-control:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+
+        .form-control.error {
+            border-color: var(--danger);
+        }
+
+        .error-message {
+            color: var(--danger);
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+
+/* Enhanced search bar */
+.search-bar-container {
+    margin-bottom: 25px;
+    max-width: 600px;
+}
+
+.search-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.search-icon {
+    position: absolute;
+    left: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #aaa;
+    z-index: 2;
+}
+
+.intern-search {
+    width: 100%;
+    padding: 12px 15px 12px 45px;
+    border: 1px solid #ddd;
+    border-radius: 30px;
+    font-size: 16px;
+    transition: all 0.3s;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+}
+
+.intern-search:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+}
+
+.clear-search {
+    position: absolute;
+    right: 15px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #aaa;
+    cursor: pointer;
+    font-size: 16px;
+    z-index: 2;
+}
+
+/* No results message */
+.no-notifications {
+    text-align: center;
+    padding: 40px;
+    color: #666;
+    font-size: 18px;
+    background: white;
+    border-radius: var(--card-radius);
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+}
+
+.no-notifications i {
+    font-size: 48px;
+    margin-bottom: 15px;
+    color: #ddd;
+}
+/* --- Notification Styles --- */
+.notifications {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.notification {
+    background: white;
+    border-radius: var(--card-radius);
+    padding: 15px;
+    display: flex;
+    align-items: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    border-left: 4px solid;
+    transition: var(--transition);
+    cursor: pointer;
+    position: relative;
+}
+
+.notification:hover {
+    transform: translateX(5px);
+}
+
+.notification.approved { border-left-color: var(--success); }
+.notification.rejected { border-left-color: var(--danger); }
+.notification.pending { border-left-color: var(--warning); }
+.notification.info { border-left-color: var(--info); }
+
+.notification-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-right: 15px;
+    font-size: 18px;
+}
+
+.notification.approved .notification-icon { background: rgba(76, 201, 240, 0.1); color: var(--success); }
+.notification.rejected .notification-icon { background: rgba(247, 37, 133, 0.1); color: var(--danger); }
+.notification.pending .notification-icon { background: rgba(248, 150, 30, 0.1); color: var(--warning); }
+.notification.info .notification-icon { background: rgba(72, 149, 239, 0.1); color: var(--info); }
+
+.notification-content {
+    flex: 1;
+}
+
+.notification-content h4 {
+    margin-bottom: 5px;
+    color: var(--dark);
+}
+
+.notification-time {
+    font-size: 12px;
+    color: #888;
+}
+
+.notification-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+        /* Resume Modal */
+        .resume-content {
+            background: #fff;
+            border-radius: 8px;
+            padding: 30px;
+            line-height: 1.6;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .resume-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 20px;
+        }
+
+        .resume-header h2 {
+            color: var(--primary);
+            margin-bottom: 5px;
+        }
+
+        .resume-section {
+            margin-bottom: 25px;
+        }
+
+        .resume-section h3 {
+            color: var(--secondary);
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+            margin-bottom: 15px;
+        }
+
+        .resume-item {
+            margin-bottom: 15px;
+        }
+
+        .resume-item h4 {
+            color: var(--dark);
+            margin-bottom: 5px;
+        }
+
+        .resume-item .date {
+            color: #666;
+            font-size: 14px;
+        }
+
+        /* Filter Buttons */
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: white;
+            border: 1px solid #ddd;
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+        }
+
+        .filter-btn.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        .filter-btn:hover:not(.active) {
+            background: #f8f9fa;
+        }
+
+        /* Action Buttons */
+        .action-buttons {
+            display: flex;
+            gap: 5px;
+        }
+
+        /* Responsive */
+        @media (max-width: 992px) {
+            .sidebar {
+                width: 70px;
+            }
+            
+            .sidebar-header h3, .sidebar-menu li a span {
+                display: none;
+            }
+            
+            .sidebar-menu li a {
+                justify-content: center;
+                padding: 15px;
+            }
+            
+            .sidebar-menu li a i {
+                margin-right: 0;
+                font-size: 20px;
+            }
+            
+            .main-content {
+                margin-left: 70px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+            
+            table {
+                min-width: 100%;
+                display: block;
+            }
+            
+            .sidebar {
+                transform: translateX(-100%);
+                width: 280px;
+                box-shadow: 3px 0 15px rgba(0,0,0,0.2);
+            }
+            
+            .sidebar.active {
+                transform: translateX(0);
+            }
+            
+            .main-content {
+                margin-left: 0;
+            }
+            
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .filter-buttons {
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .filter-btn {
+                width: 100%;
+                text-align: center;
+            }
+
+            .table-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+
+            .table-header > div {
+                width: 100%;
+                display: flex;
+                justify-content: space-between;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .action-buttons .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .user-profile span {
+                display: none;
+            }
+            
+            .overlay {
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0,0,0,0.5);
+                z-index: 99;
+                display: none;
+            }
+            
+            .sidebar.active ~ .overlay {
+                display: block;
+            }
+            
+            .content {
+                padding: 15px;
+            }
+            
+            .notification-actions {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        /* Mobile specific styles */
+        @media (max-width: 480px) {
+            .content {
+                padding: 15px;
+            }
+            
+            .card {
+                padding: 15px;
+            }
+            
+            .card-header h3 {
+                font-size: 16px;
+            }
+            
+            .card-value {
+                font-size: 24px;
+            }
+            
+            .card-icon {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+            
+            th, td {
+                padding: 10px 12px;
+                font-size: 14px;
+            }
+            
+            .header {
+                padding: 0 15px;
+            }
+            
+            .modal-content {
+                width: 95%;
+            }
+            
+            .notification {
+                padding: 12px;
+            }
+            
+            .notification-content h4 {
+                font-size: 15px;
+            }
+            
+            .notification-content p {
+                font-size: 14px;
+            }
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes modalFade {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Mobile Menu Button */
+        .mobile-menu-btn {
+            display: none;
+            background: transparent;
+            border: none;
+            font-size: 24px;
+            color: var(--dark);
+            cursor: pointer;
+            padding: 8px;
+            margin-right: 10px;
+        }
+        
+        .modal-footer {
+            padding: 15px 20px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            border-top: 1px solid #eee;
+        }
+        
+        /* Statistics Chart */
+        .stats-container {
+            background: white;
+            border-radius: var(--card-radius);
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        .chart-placeholder {
+            height: 300px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 20px;
+            color: #666;
+        }
+        
+        /* Offer Letter and Certificate Styles */
+        .letter-content {
+            background: #fff;
+            border-radius: 8px;
+            padding: 30px;
+            line-height: 1.6;
+            max-width: 800px;
+            margin: 0 auto;
+            font-family: 'Times New Roman', Times, serif;
+        }
+        
+        .letter-header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--primary);
+            padding-bottom: 20px;
+        }
+        
+        .letter-header h2 {
+            color: var(--primary);
+            margin-bottom: 5px;
+            font-size: 28px;
+        }
+        
+        .letter-body {
+            margin-bottom: 25px;
+        }
+        
+        .letter-footer {
+            margin-top: 40px;
+        }
+        
+        .letter-signature {
+            margin-top: 60px;
+            border-top: 1px solid #ccc;
+            padding-top: 15px;
+            width: 300px;
+        }
+        
+        .certificate-content {
+            background: #fff;
+            border: 15px solid #f0e68c;
+            border-radius: 15px;
+            padding: 50px;
+            text-align: center;
+            max-width: 800px;
+            margin: 0 auto;
+            background-image: url('https://www.transparenttextures.com/patterns/cream-paper.png');
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .certificate-header {
+            margin-bottom: 30px;
+        }
+        
+        .certificate-title {
+            font-size: 42px;
+            font-weight: bold;
+            color: #8b4513;
+            text-transform: uppercase;
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+        }
+        
+        .certificate-subtitle {
+            font-size: 24px;
+            color: #a0522d;
+            margin-bottom: 40px;
+        }
+        
+        .certificate-body {
+            margin: 40px 0;
+            font-size: 20px;
+            line-height: 1.8;
+        }
+        
+        .certificate-name {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--dark);
+            text-decoration: underline;
+            margin: 20px 0;
+        }
+        
+        .certificate-footer {
+            margin-top: 50px;
+            display: flex;
+            justify-content: space-around;
+        }
+        
+        .certificate-signature {
+            text-align: center;
+            width: 250px;
+        }
+        
+        .signature-line {
+            border-top: 1px solid #000;
+            margin-top: 60px;
+            width: 100%;
+        }
+        
+        .watermark {
+            position: absolute;
+            opacity: 0.1;
+            font-size: 120px;
+            transform: rotate(-45deg);
+            top: 30%;
+            left: 10%;
+            color: #8b4513;
+            z-index: -1;
+        }
+        
+        /* Preview container styling */
+        .preview-container {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 2000;
+            padding: 20px;
+            overflow: auto;
+        }
+        
+        .preview-content {
+            background: white;
+            border-radius: 10px;
+            max-width: 900px;
+            margin: 40px auto;
+            padding: 30px;
+            position: relative;
+        }
+        
+        .close-preview {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: var(--danger);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .download-btn {
+            display: block;
+            margin: 20px auto;
+            padding: 12px 25px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .download-btn:hover {
+            background: var(--secondary);
+        }
+        
+        /* Intern Details Page */
+        .intern-details-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 992px) {
+            .intern-details-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .intern-card {
+            background: white;
+            border-radius: var(--card-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            padding: 25px;
+            margin-bottom: 20px;
+        }
+        
+        .intern-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        .intern-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 20px;
+            border: 3px solid var(--primary);
+        }
+        
+        .intern-name {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .intern-status {
+            font-size: 18px;
+            padding: 6px 15px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+        
+        .intern-info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .info-item {
+            margin-bottom: 15px;
+        }
+        
+        .info-label {
+            font-weight: 600;
+            color: var(--dark);
+            margin-bottom: 5px;
+        }
+        
+        .info-value {
+            color: #555;
+        }
+        
+        .action-buttons-detail {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .tasks-container {
+            margin-top: 20px;
+        }
+        
+        .task-item {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .task-title {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .task-due {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .task-status {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+        
+        .resume-section {
+            background: white;
+            border-radius: var(--card-radius);
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .back-button {
+            margin-bottom: 20px;
+            display: inline-flex;
+            align-items: center;
+        }
+        
+        .intern-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        
+        /* Task Modal Styling */
+        .task-modal-content {
+            max-width: 500px;
+        }
+        
+        .task-form .form-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        /* Search Bar */
+        .search-container {
+            display: flex;
+            margin-bottom: 20px;
+            max-width: 500px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px 0 0 5px;
+            font-size: 16px;
+        }
+        
+        .search-button {
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 0 5px 5px 0;
+            padding: 0 20px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .search-button:hover {
+            background: var(--secondary);
+        }
+        
+        /* Badge */
+        .badge {
+            background: var(--primary);
+            color: white;
+            border-radius: 20px;
+            padding: 3px 10px;
+            font-size: 14px;
+            margin-left: 8px;
+        }
+        
+        /* Search bar enhancements */
+        .search-bar-container {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+            gap: 15px;
+        }
+        
+        .search-wrapper {
+            position: relative;
+            flex: 1;
+            max-width: 500px;
+        }
+        
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #aaa;
+        }
+        
+        .intern-search {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            border: 1px solid #ddd;
+            border-radius: 30px;
+            font-size: 16px;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .intern-search:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.1);
+        }
+        
+        /* No results message */
+        .no-results {
+            text-align: center;
+            padding: 30px;
+            color: #666;
+            font-size: 18px;
+            background: white;
+            border-radius: var(--card-radius);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        
+        .no-results i {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: #ddd;
+        }
+        
+        /* Status colors */
+        .status.issued {
+            background: rgba(76, 201, 240, 0.1);
+            color: var(--success);
+        }
+        .status.draft {
+            background: rgba(248, 150, 30, 0.1);
+            color: var(--warning);
+        }
+        .status.expired {
+            background: rgba(247, 37, 133, 0.1);
+            color: var(--danger);
+        }
+    </style>
+</head>
+<body>
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <img src="https://images.unsplash.com/photo-1551650975-87deedd944c3?crop=entropy&cs=tinysrgb&fit=crop&fm=jpg&h=100&w=100" alt="Logo">
+            <h3>Intern Manager</h3>
+        </div>
+        <div class="sidebar-menu">
+            <ul>
+                <li><a href="#" class="active" data-page="dashboard"><i class="fas fa-home"></i> <span>Dashboard</span></a></li>
+                <li><a href="#" data-page="internships"><i class="fas fa-users"></i> <span>Internships</span></a></li>
+                <li><a href="#" data-page="notifications"><i class="fas fa-bell"></i> <span>Notifications</span></a></li>
+                <li><a href="#" data-page="assign-task"><i class="fas fa-tasks"></i> <span>Assign Task</span></a></li>
+                <li><a href="#" data-page="offer-letter"><i class="fas fa-file-contract"></i> <span>Offer Letter</span></a></li>
+                <li><a href="#" data-page="certificates"><i class="fas fa-certificate"></i> <span>Certificates</span></a></li>
+                <li><a href="#" id="logout"><i class="fas fa-sign-out-alt"></i> <span>Logout</span></a></li>
+            </ul>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <button class="mobile-menu-btn" id="mobileMenuBtn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <h1 class="mobile-logo">Intern Manager</h1>
+            </div>
+            <div class="header-right">
+                <div class="user-profile" id="userProfile">
+                    <img src="https://ui-avatars.com/api/?name=John+Doe&background=0D8ABC&color=fff" alt="User">
+                    <span>John Doe</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Content -->
+        <div class="content">
+            <!-- Dashboard Page -->
+            <div class="page active" id="dashboard">
+                <div class="page-header">
+                    <h2>Dashboard</h2>
+                    <p>Welcome to your internship management dashboard</p>
+                </div>
+                
+                <div class="cards">
+                    <div class="card total">
+                        <div class="card-header">
+                            <h3>Total Interns</h3>
+                            <div class="card-icon total">
+                                <i class="fas fa-users"></i>
+                            </div>
+                        </div>
+                        <div class="card-value">124</div>
+                        <div class="card-text">All registered interns</div>
+                    </div>
+                    
+                    <div class="card approved">
+                        <div class="card-header">
+                            <h3>Approved Interns</h3>
+                            <div class="card-icon approved">
+                                <i class="fas fa-check-circle"></i>
+                            </div>
+                        </div>
+                        <div class="card-value">89</div>
+                        <div class="card-text">Interns with approved status</div>
+                    </div>
+                    
+                    <div class="card rejected">
+                        <div class="card-header">
+                            <h3>Rejected Interns</h3>
+                            <div class="card-icon rejected">
+                                <i class="fas fa-times-circle"></i>
+                            </div>
+                        </div>
+                        <div class="card-value">15</div>
+                        <div class="card-text">Interns with rejected status</div>
+                    </div>
+                    
+                    <div class="card pending">
+                        <div class="card-header">
+                            <h3>Pending Interns</h3>
+                            <div class="card-icon pending">
+                                <i class="fas fa-clock"></i>
+                            </div>
+                        </div>
+                        <div class="card-value">20</div>
+                        <div class="card-text">Interns awaiting approval</div>
+                    </div>
+                    
+                    <div class="card tasks">
+                        <div class="card-header">
+                            <h3>Total Tasks</h3>
+                            <div class="card-icon tasks">
+                                <i class="fas fa-tasks"></i>
+                            </div>
+                        </div>
+                        <div class="card-value" id="totalTasksCount">32</div>
+                        <div class="card-text">Tasks assigned to interns</div>
+                    </div>
+                </div>
+                
+                <div class="stats-container">
+                    <h3>Internship Statistics</h3>
+                    <div class="chart-placeholder">
+                        <i class="fas fa-chart-bar" style="font-size: 40px; margin-right: 15px;"></i>
+                        <span>Internship statistics visualization</span>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Recent Interns</h3>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Department</th>
+                                <th>Start Date</th>
+                                <th>Status</th>
+                                <th>Tasks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>Sarah Johnson</td>
+                                <td>sarah@example.com</td>
+                                <td>Marketing</td>
+                                <td>2023-06-15</td>
+                                <td><span class="status approved">Approved</span></td>
+                                <td><span class="badge">3</span></td>
+                            </tr>
+                            <tr>
+                                <td>Michael Chen</td>
+                                <td>michael@example.com</td>
+                                <td>Engineering</td>
+                                <td>2023-07-01</td>
+                                <td><span class="status pending">Pending</span></td>
+                                <td><span class="badge">1</span></td>
+                            </tr>
+                            <tr>
+                                <td>Emma Rodriguez</td>
+                                <td>emma@example.com</td>
+                                <td>Design</td>
+                                <td>2023-06-20</td>
+                                <td><span class="status approved">Approved</span></td>
+                                <td><span class="badge">5</span></td>
+                            </tr>
+                            <tr>
+                                <td>David Kim</td>
+                                <td>david@example.com</td>
+                                <td>Finance</td>
+                                <td>2023-07-05</td>
+                                <td><span class="status rejected">Rejected</span></td>
+                                <td><span class="badge">0</span></td>
+                            </tr>
+                            <tr>
+                                <td>Priya Sharma</td>
+                                <td>priya@example.com</td>
+                                <td>Engineering</td>
+                                <td>2023-06-25</td>
+                                <td><span class="status approved">Approved</span></td>
+                                <td><span class="badge">4</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Internships Page -->
+            <div class="page" id="internships">
+                <div class="page-header">
+                    <h2>Internships</h2>
+                    <p>Manage all internship applications and statuses</p>
+                </div>
+                
+                <!-- Enhanced Search Bar -->
+                <div class="search-bar-container">
+                    <div class="search-wrapper">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" id="searchInternInput" class="intern-search" placeholder="Search by intern name...">
+                    </div>
+                    
+                    <div class="filter-buttons">
+                        <button class="filter-btn active" data-filter="all">All Interns</button>
+                        <button class="filter-btn" data-filter="current">Current</button>
+                        <button class="filter-btn" data-filter="completed">Completed</button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Internship Applications</h3>
+                        <div>
+                            <button class="btn btn-primary" id="addInternBtn"><i class="fas fa-plus"></i> Add Intern</button>
+                        </div>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Department</th>
+                                <th>Start Date</th>
+                                <th>End Date</th>
+                                <th>Status</th>
+                                <th>Tasks</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="internshipsTableBody">
+                            <!-- Will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Intern Details Page -->
+            <div class="page" id="intern-details">
+                <div class="page-header">
+                    <button class="btn btn-primary back-button" id="backToInternships">
+                        <i class="fas fa-arrow-left"></i> Back to Internships
+                    </button>
+                    <h2>Intern Details</h2>
+                    <p>Detailed information about the intern</p>
+                </div>
+                
+                <div class="intern-actions">
+                    <div>
+                        <h3 id="detail-name">Alex Turner</h3>
+                        <span class="intern-status status current" id="detail-status">Current</span>
+                    </div>
+                    <div class="action-buttons-detail" id="actionButtonsDetail">
+                        <!-- Buttons will be populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="intern-details-container">
+                    <div>
+                        <div class="intern-card">
+                            <div class="intern-header">
+                                <img src="https://randomuser.me/api/portraits/men/32.jpg" alt="Intern Avatar" class="intern-avatar" id="detail-avatar">
+                                <div>
+                                    <h3 class="intern-name" id="detail-name">Alex Turner</h3>
+                                    <div class="intern-info-grid">
+                                        <div class="info-item">
+                                            <div class="info-label">Email</div>
+                                            <div class="info-value" id="detail-email">alex@example.com</div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">Phone</div>
+                                            <div class="info-value" id="detail-phone">+1 (555) 123-4567</div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">Department</div>
+                                            <div class="info-value" id="detail-department">Engineering</div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">Start Date</div>
+                                            <div class="info-value" id="detail-startDate">2023-06-10</div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">End Date</div>
+                                            <div class="info-value" id="detail-endDate">2023-09-10</div>
+                                        </div>
+                                        <div class="info-item">
+                                            <div class="info-label">Supervisor</div>
+                                            <div class="info-value" id="detail-supervisor">Sarah Johnson</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="info-label">Skills</div>
+                                <div class="info-value" id="detail-skills">JavaScript, React, Node.js, Python, SQL</div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="info-label">Education</div>
+                                <div class="info-value" id="detail-education">B.S. Computer Science, University of Technology</div>
+                            </div>
+                            
+                            <div class="info-item">
+                                <div class="info-label">About</div>
+                                <div class="info-value" id="detail-about">
+                                    Passionate software engineering student with experience in web development. 
+                                    Seeking to apply academic knowledge and internship experience to contribute 
+                                    to innovative projects at a forward-thinking company.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="resume-section">
+                            <h3>Resume Preview</h3>
+                            <div class="resume-content" id="resumeContent">
+                                <!-- Resume content will be dynamically inserted here -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <div class="intern-card">
+                            <h3>Assigned Tasks</h3>
+                            <div class="tasks-container" id="tasksContainer">
+                                <!-- Tasks will be dynamically inserted here -->
+                            </div>
+                        </div>
+                        
+                        <div class="intern-card">
+                            <h3>Performance Evaluation</h3>
+                            <div class="info-item">
+                                <div class="info-label">Overall Rating</div>
+                                <div class="info-value">4.5/5.0</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Attendance</div>
+                                <div class="info-value">98%</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Last Evaluation</div>
+                                <div class="info-value">2023-07-10</div>
+                            </div>
+                            <div class="info-item">
+                                <div class="info-label">Supervisor Comments</div>
+                                <div class="info-value">
+                                    Alex has shown exceptional problem-solving skills and a strong work ethic. 
+                                    He consistently delivers high-quality work ahead of deadlines and is a valuable 
+                                    member of our engineering team.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Notifications Page -->
+            <div class="page" id="notifications">
+                <div class="page-header">
+                    <h2>Notifications</h2>
+                    <p>All recent notifications about your interns</p>
+                </div>
+                
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="pending">Pending</button>
+                    <button class="filter-btn" data-filter="approved">Approved</button>
+                    <button class="filter-btn" data-filter="rejected">Rejected</button>
+                </div>
+                
+                <div class="search-container">
+                    <!-- <input type="text" id="searchNotification" class="search-input" placeholder="Search by intern name..."> -->
+                    <button class="search-button" id="searchNotificationBtn">
+                        <!-- <i class="fas fa-search"></i> -->
+                    </button>
+                </div>
+                
+                <div class="notifications" id="notificationsContainer">
+                    <!-- Notifications will be dynamically inserted here -->
+                </div>
+            </div>
+
+            <!-- Assign Task Page -->
+            <div class="page" id="assign-task">
+                <div class="page-header">
+                    <h2>Assign Task</h2>
+                    <p>Create and assign tasks to your interns</p>
+                </div>
+                
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Tasks <span class="badge" id="totalTasksBadge">32</span></h3>
+                        <button class="btn btn-primary" id="addTaskBtn"><i class="fas fa-plus"></i> Add Task</button>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Task ID</th>
+                                <th>Title</th>
+                                <th>Assigned To</th>
+                                <th>Due Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="taskTableBody">
+                            <!-- Will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Offer Letter Page -->
+            <div class="page" id="offer-letter">
+                <div class="page-header">
+                    <h2>Offer Letters</h2>
+                    <p>Manage and create offer letters for interns</p>
+                </div>
+                
+                <div class="search-bar-container">
+                    <div class="search-wrapper">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" id="searchOfferInput" class="intern-search" placeholder="Search by intern name...">
+                    </div>
+                    
+                    <div>
+                        <button class="btn btn-primary" id="addOfferBtn"><i class="fas fa-plus"></i> Add New</button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Published Offer Letters <span class="badge" id="offerCount">5</span></h3>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Intern</th>
+                                <th>Position</th>
+                                <th>Department</th>
+                                <th>Issue Date</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="offerTableBody">
+                            <!-- Will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Certificates Page -->
+            <div class="page" id="certificates">
+                <div class="page-header">
+                    <h2>Certificates</h2>
+                    <p>Manage and create certificates for interns</p>
+                </div>
+                
+                <div class="search-bar-container">
+                    <div class="search-wrapper">
+                        <i class="fas fa-search search-icon"></i>
+                        <input type="text" id="searchCertInput" class="intern-search" placeholder="Search by intern name...">
+                    </div>
+                    
+                    <div>
+                        <button class="btn btn-primary" id="addCertBtn"><i class="fas fa-plus"></i> Add New</button>
+                    </div>
+                </div>
+                
+                <div class="table-container">
+                    <div class="table-header">
+                        <h3>Published Certificates <span class="badge" id="certCount">5</span></h3>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Certificate ID</th>
+                                <th>Intern Name</th>
+                                <th>Program</th>
+                                <th>Completion Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="certTableBody">
+                            <!-- Will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Overlay for mobile sidebar -->
+    <div class="overlay" id="overlay"></div>
+
+    <!-- Resume Modal -->
+    <div class="modal" id="resumeModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Intern Resume</h3>
+                <button class="btn btn-danger" id="closeResumeModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="resume-content" id="resumeContentModal">
+                    <!-- Resume content will be dynamically inserted here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+        <!-- Add Intern Modal -->
+    <div class="modal" id="addInternModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Add New Intern</h3>
+                <button class="btn btn-danger" id="closeAddInternModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="addInternForm">
+                    <div class="form-group">
+                        <label for="internName">Full Name</label>
+                        <input type="text" id="internName" class="form-control" required>
+                        <div class="error-message" id="nameError">Please enter a valid name</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="internEmail">Email Address</label>
+                        <input type="email" id="internEmail" class="form-control" required>
+                        <div class="error-message" id="emailError">Please enter a valid email</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="internDepartment">Department</label>
+                        <select id="internDepartment" class="form-control" required>
+                            <option value="">Select Department</option>
+                            <option value="Engineering">Engineering</option>
+                            <option value="Marketing">Marketing</option>
+                            <option value="Design">Design</option>
+                            <option value="Finance">Finance</option>
+                            <option value="HR">Human Resources</option>
+                        </select>
+                        <div class="error-message" id="deptError">Please select a department</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="internStartDate">Start Date</label>
+                        <input type="date" id="internStartDate" class="form-control" required>
+                        <div class="error-message" id="dateError">Please select a start date</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="internStatus">Status</label>
+                        <select id="internStatus" class="form-control" required>
+                            <option value="pending">Pending</option>
+                            <option value="approved">Approved</option>
+                            <option value="rejected">Rejected</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="internPhone">Phone Number</label>
+                        <input type="tel" id="internPhone" class="form-control" placeholder="+1 (555) 123-4567">
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" id="cancelAddIntern">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Add Intern</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+
+    <!-- Assign Task Modal -->
+    <div class="modal" id="taskModal">
+        <div class="modal-content task-modal-content">
+            <div class="modal-header">
+                <h3 id="taskModalTitle">Assign New Task</h3>
+                <button class="btn btn-danger" id="closeTaskModal"><i class="fas fa-times"></i></button>
+            </div>
+          <div class="modal-body">
+    <form id="taskForm" class="task-form">
+        <div class="form-group">
+            <label for="taskTitle">Task Title</label>
+            <input type="text" id="taskTitle" class="form-control" list="taskList" required>
+            <datalist id="taskList">
+                <option value="Design Homepage">
+                <option value="Fix Login Bug">
+                <option value="Update Database Schema">
+                <option value="Write Unit Tests">
+                <option value="Deploy to Production">
+                <!-- Add more tasks here -->
+            </datalist>
+        </div>
+    </form>
+</div>
+
+                    
+                    <div class="form-group">
+                        <label for="taskDescription">Description</label>
+                        <textarea id="taskDescription" class="form-control" rows="3" required></textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="taskDueDate">Due Date</label>
+                        <input type="date" id="taskDueDate" class="form-control" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="taskPriority">Priority</label>
+                        <select id="taskPriority" class="form-control" required>
+                            <option value="high">High</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="low">Low</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="taskStatus">Status</label>
+                        <select id="taskStatus" class="form-control" required>
+                            <option value="pending">Pending</option>
+                            <option value="in-progress">In Progress</option>
+                            <option value="completed">Completed</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="taskIntern">Assign To</label>
+                        <select id="taskIntern" class="form-control" required>
+                            <!-- Interns will be populated by JavaScript -->
+                        </select>
+                    </div>
+                    
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-danger" id="cancelTask">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Assign Task</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Offer Letter Modal -->
+    <div class="modal" id="offerModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="offerModalTitle">Create New Offer Letter</h3>
+                <button class="btn btn-danger" id="closeOfferModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <form id="offerForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="internName">Intern Name <span class="required">*</span></label>
+                            <input type="text" id="internName" class="form-control" placeholder="Enter intern name">
+                            <div class="error-message" id="internNameError">Please enter intern name</div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="position">Position <span class="required">*</span></label>
+                            <input type="text" id="position" class="form-control" placeholder="Enter position">
+                            <div class="error-message" id="positionError">Please enter position</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="department">Department <span class="required">*</span></label>
+                            <select id="department" class="form-control">
+                                <option value="">Select Department</option>
+                                <option value="Engineering">Engineering</option>
+                                <option value="Marketing">Marketing</option>
+                                <option value="Design">Design</option>
+                                <option value="Finance">Finance</option>
+                                <option value="Human Resources">Human Resources</option>
+                            </select>
+                            <div class="error-message" id="departmentError">Please select department</div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="startDate">Start Date <span class="required">*</span></label>
+                            <input type="date" id="startDate" class="form-control">
+                            <div class="error-message" id="startDateError">Please select start date</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="duration">Duration (weeks) <span class="required">*</span></label>
+                            <input type="number" id="duration" class="form-control" min="4" max="52" value="12">
+                            <div class="error-message" id="durationError">Please enter duration (4-52 weeks)</div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="stipend">Stipend ($) <span class="required">*</span></label>
+                            <input type="number" id="stipend" class="form-control" min="0" value="1500">
+                            <div class="error-message" id="stipendError">Please enter stipend amount</div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="supervisor">Supervisor <span class="required">*</span></label>
+                        <input type="text" id="supervisor" class="form-control" placeholder="Enter supervisor name">
+                        <div class="error-message" id="supervisorError">Please enter supervisor name</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="offerDetails">Offer Details</label>
+                        <textarea id="offerDetails" class="form-control" rows="4">We are pleased to offer you an internship position in our organization. During your internship, you will be working on challenging projects and will be mentored by experienced professionals. This internship will provide you with valuable industry experience and skill development opportunities.</textarea>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="terms">Terms and Conditions</label>
+                        <textarea id="terms" class="form-control" rows="4">By accepting this offer, you agree to abide by all company policies and procedures. The internship is subject to satisfactory performance and adherence to company rules. The company reserves the right to terminate the internship at any time for misconduct or poor performance.</textarea>
+                    </div>
+                    
+                    <div class="letter-preview">
+                        <h2>Internship Offer Letter</h2>
+                        <div class="letter-date" id="previewDate"></div>
+                        <div class="letter-content">
+                            <p>Dear <span id="previewName">[Intern Name]</span>,</p>
+                            <p>We are pleased to offer you the position of <span id="previewPosition">[Position]</span> Intern in our <span id="previewDepartment">[Department]</span> department, commencing on <span id="previewStartDate">[Start Date]</span> for a duration of <span id="previewDuration">[Duration]</span> weeks.</p>
+                            <p>During your internship, you will receive a stipend of $<span id="previewStipend">[Stipend]</span> per month. Your supervisor will be <span id="previewSupervisor">[Supervisor Name]</span>.</p>
+                            <p><span id="previewDetails">[Offer Details]</span></p>
+                            <p><span id="previewTerms">[Terms and Conditions]</span></p>
+                            <p>We look forward to having you join our team and contribute to our organization's success.</p>
+                        </div>
+                        <div class="letter-signature">
+                            <p>Sincerely,</p>
+                            <p><strong>John Doe</strong></p>
+                            <p>Internship Program Director</p>
+                        </div>
+                        <div class="letter-footer">
+                            <p>Company Name: Intern Manager Inc.</p>
+                            <p>Address: 123 Business Park, New York, NY 10001</p>
+                            <p>Phone: (555) 123-4567 | Email: hr@internmanager.com</p>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger" id="cancelOffer">Cancel</button>
+                <button class="btn btn-success" id="saveOffer">Save Offer</button>
+                <button class="btn btn-primary" id="previewOffer">Preview</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Certificate Modal -->
+    <div class="modal" id="certModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>Create New Certificate</h3>
+                <button class="btn btn-danger" id="closeCertModal"><i class="fas fa-times"></i></button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label for="certInternName">Intern Name <span class="required">*</span></label>
+                    <input type="text" id="certInternName" class="form-control" placeholder="Enter intern name">
+                    <div class="error-message" id="certNameError">Please enter intern name</div>
+                </div>
+                <div class="form-group">
+                    <label for="programName">Program Name <span class="required">*</span></label>
+                    <input type="text" id="programName" class="form-control" placeholder="Enter program name">
+                    <div class="error-message" id="programError">Please enter program name</div>
+                </div>
+                <div class="form-group">
+                    <label for="completionDate">Completion Date <span class="required">*</span></label>
+                    <input type="date" id="completionDate" class="form-control">
+                    <div class="error-message" id="completionDateError">Please select completion date</div>
+                </div>
+                <div class="form-group">
+                    <label for="skills">Skills Acquired</label>
+                    <textarea id="skills" class="form-control" rows="3" placeholder="List skills acquired"></textarea>
+                </div>
+                <div class="form-group">
+                    <label for="supervisor">Supervisor Name <span class="required">*</span></label>
+                    <input type="text" id="supervisor" class="form-control" placeholder="Enter supervisor name">
+                    <div class="error-message" id="supervisorError">Please enter supervisor name</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-danger" id="cancelCert">Cancel</button>
+                <button class="btn btn-primary" id="saveCert">Save Certificate</button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Preview Container -->
+    <div class="preview-container" id="previewContainer">
+        <div class="preview-content" id="previewContent">
+            <button class="close-preview" id="closePreview"><i class="fas fa-times"></i></button>
+            <div id="previewDocument"></div>
+            <button class="download-btn" id="downloadPdf"><i class="fas fa-download"></i> Download as PDF</button>
+        </div>
+    </div>
+    
+    <!-- Certificate Template -->
+    <div id="certificateTemplate" style="display:none;">
+        <div class="certificate-content">
+            <div class="watermark">INTERNSHIP</div>
+            <div class="certificate-header">
+                <div class="certificate-title">Certificate of Completion</div>
+                <div class="certificate-subtitle">This Certificate is Proudly Presented To</div>
+            </div>
+            <div class="certificate-body">
+                <div class="certificate-name" id="certificateNameDisplay"></div>
+                <p>for successfully completing the</p>
+                <p><strong id="programDisplay"></strong></p>
+                <p>internship program on</p>
+                <p><strong id="completionDateDisplay"></strong></p>
+                <p>During this internship, the participant demonstrated excellence in:</p>
+                <p id="skillsDisplay"></p>
+            </div>
+            <div class="certificate-footer">
+                <div class="certificate-signature">
+                    <p>_________________________</p>
+                    <p>Jane Smith</p>
+                    <p>Director of Internship Programs</p>
+                </div>
+                <div class="certificate-signature">
+                    <p>_________________________</p>
+                    <p id="supervisorDisplay"></p>
+                    <p>Supervisor</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Store intern data
+        const internsData = {
+            'INT001': {
+                id: 'INT001',
+                name: 'Alex Turner',
+                email: 'alex@example.com',
+                department: 'Engineering',
+                startDate: '2023-06-10',
+                endDate: '2023-09-10',
+                status: 'current',
+                phone: '+1 (555) 123-4567',
+                duration: '3 months',
+                supervisor: 'Sarah Johnson',
+                skills: 'JavaScript, React, Node.js, Python, SQL',
+                education: 'B.S. Computer Science, University of Technology',
+                about: 'Passionate software engineering student with experience in web development. Seeking to apply academic knowledge and internship experience to contribute to innovative projects at a forward-thinking company.',
+                avatar: 'https://randomuser.me/api/portraits/men/32.jpg',
+                tasks: ['TASK003']
+            },
+            'INT002': {
+                id: 'INT002',
+                name: 'Lisa Anderson',
+                email: 'lisa@example.com',
+                department: 'Marketing',
+                startDate: '2023-07-01',
+                endDate: '2023-09-01',
+                status: 'completed',
+                phone: '+1 (555) 987-6543',
+                duration: '2 months',
+                supervisor: 'Michael Chen',
+                skills: 'Digital Marketing, SEO, Social Media, Content Creation',
+                education: 'B.A. Marketing, Business University',
+                about: 'Creative marketing student with a passion for digital strategies. Experienced in social media campaigns and content creation. Eager to apply skills in a dynamic marketing team.',
+                avatar: 'https://randomuser.me/api/portraits/women/44.jpg',
+                tasks: ['TASK001']
+            },
+            'INT003': {
+                id: 'INT003',
+                name: 'James Wilson',
+                email: 'james@example.com',
+                department: 'Design',
+                startDate: '2023-06-20',
+                endDate: '2023-09-20',
+                status: 'current',
+                phone: '+1 (555) 456-7890',
+                duration: '4 months',
+                supervisor: 'Emma Rodriguez',
+                skills: 'UI/UX Design, Figma, Adobe Creative Suite, Prototyping',
+                education: 'B.F.A. Graphic Design, Art Institute',
+                about: 'UI/UX designer focused on creating intuitive and beautiful user experiences. Skilled in wireframing, prototyping, and visual design. Passionate about solving user problems through design thinking.',
+                avatar: 'https://randomuser.me/api/portraits/men/22.jpg',
+                tasks: ['TASK002']
+            },
+            'INT004': {
+                id: 'INT004',
+                name: 'Sophia Garcia',
+                email: 'sophia@example.com',
+                department: 'Finance',
+                startDate: '2023-07-05',
+                endDate: '2023-10-05',
+                status: 'completed',
+                phone: '+1 (555) 234-5678',
+                duration: '3 months',
+                supervisor: 'David Kim',
+                skills: 'Financial Analysis, Excel, Data Modeling, Budgeting',
+                education: 'B.S. Finance, Business School',
+                about: 'Finance student with strong analytical skills and attention to detail. Experienced in financial modeling and data analysis. Seeking to contribute to financial planning and analysis team.',
+                avatar: 'https://randomuser.me/api/portraits/women/68.jpg',
+                tasks: ['TASK004']
+            },
+            'INT005': {
+                id: 'INT005',
+                name: 'Daniel Brown',
+                email: 'daniel@example.com',
+                department: 'Engineering',
+                startDate: '2023-06-25',
+                endDate: '2023-09-25',
+                status: 'current',
+                phone: '+1 (555) 876-5432',
+                duration: '4 months',
+                supervisor: 'Priya Sharma',
+                skills: 'Java, Python, Cloud Computing, Database Management',
+                education: 'B.S. Software Engineering, Tech University',
+                about: 'Software engineering student specializing in backend development. Experienced in Java, Python, and cloud platforms. Looking to contribute to scalable software solutions.',
+                avatar: 'https://randomuser.me/api/portraits/men/41.jpg',
+                tasks: []
+            },
+            'INT006': {
+                id: 'INT006',
+                name: 'Robert Johnson',
+                email: 'robert@example.com',
+                department: 'Engineering',
+                startDate: '2023-08-01',
+                endDate: '2023-11-01',
+                status: 'pending',
+                phone: '+1 (555) 123-4567',
+                duration: '3 months',
+                supervisor: 'To be assigned',
+                skills: 'To be determined',
+                education: 'To be provided',
+                about: 'New intern application',
+                avatar: 'https://ui-avatars.com/api/?name=Robert+Johnson&background=random',
+                tasks: []
+            },
+            'INT007': {
+                id: 'INT007',
+                name: 'Emily Davis',
+                email: 'emily@example.com',
+                department: 'Design',
+                startDate: '2023-08-01',
+                endDate: '2023-11-01',
+                status: 'pending',
+                phone: '+1 (555) 123-4567',
+                duration: '3 months',
+                supervisor: 'To be assigned',
+                skills: 'To be determined',
+                education: 'To be provided',
+                about: 'New intern application',
+                avatar: 'https://ui-avatars.com/api/?name=Emily+Davis&background=random',
+                tasks: []
+            },
+            'INT008': {
+                id: 'INT008',
+                name: 'Michael Thompson',
+                email: 'michael@example.com',
+                department: 'Marketing',
+                startDate: '2023-08-01',
+                endDate: '2023-11-01',
+                status: 'pending',
+                phone: '+1 (555) 123-4567',
+                duration: '3 months',
+                supervisor: 'To be assigned',
+                skills: 'To be determined',
+                education: 'To be provided',
+                about: 'New intern application',
+                avatar: 'https://ui-avatars.com/api/?name=Michael+Thompson&background=random',
+                tasks: []
+            }
+        };
+
+        // Notifications 
+        
+
+        const notificationsData = [
+            {
+                id: 'NOTIF001',
+                internId: 'INT006',
+                type: 'pending',
+                title: 'New Application Received',
+                message: 'Robert Johnson has submitted an application for the Engineering internship.',
+                time: '10 minutes ago',
+                internName: 'Robert Johnson'
+            },
+            {
+                id: 'NOTIF002',
+                internId: 'INT007',
+                type: 'pending',
+                title: 'New Application Received',
+                message: 'Emily Davis has submitted an application for the Design internship.',
+                time: '25 minutes ago',
+                internName: 'Emily Davis'
+            },
+            {
+                id: 'NOTIF003',
+                internId: 'INT008',
+                type: 'pending',
+                title: 'New Application Received',
+                message: 'Michael Thompson has submitted an application for the Marketing internship.',
+                time: '1 hour ago',
+                internName: 'Michael Thompson'
+            },
+            {
+                id: 'NOTIF004',
+                internId: 'INT001',
+                type: 'approved',
+                title: 'Application Approved',
+                message: 'Alex Turner\'s application has been approved for the Engineering internship.',
+                time: '2 days ago',
+                internName: 'Alex Turner'
+            },
+            {
+                id: 'NOTIF005',
+                internId: 'INT009',
+                type: 'rejected',
+                title: 'Application Rejected',
+                message: 'Jennifer Lee\'s application has been rejected for the Finance internship.',
+                time: '3 days ago',
+                internName: 'Jennifer Lee'
+            }
+        ];
+
+        // Tasks Data
+        const tasksData = {
+            'TASK001': {
+                id: 'TASK001',
+                title: 'Market Research Analysis',
+                description: 'Conduct market research and analyze competitors',
+                assignedTo: 'INT002',
+                dueDate: '2023-07-20',
+                priority: 'medium',
+                status: 'completed'
+            },
+            'TASK002': {
+                id: 'TASK002',
+                title: 'UI Design Implementation',
+                description: 'Implement new UI design for the mobile app',
+                assignedTo: 'INT003',
+                dueDate: '2023-07-15',
+                priority: 'high',
+                status: 'completed'
+            },
+            'TASK003': {
+                id: 'TASK003',
+                title: 'Database Optimization',
+                description: 'Optimize database queries and indexing',
+                assignedTo: 'INT001',
+                dueDate: '2023-07-25',
+                priority: 'high',
+                status: 'in-progress'
+            },
+            'TASK004': {
+                id: 'TASK004',
+                title: 'Financial Report Preparation',
+                description: 'Prepare quarterly financial reports',
+                assignedTo: 'INT004',
+                dueDate: '2023-07-18',
+                priority: 'medium',
+                status: 'in-progress'
+            },
+            'TASK005': {
+                id: 'TASK005',
+                title: 'API Documentation',
+                description: 'Create comprehensive API documentation',
+                assignedTo: 'INT001',
+                dueDate: '2023-07-22',
+                priority: 'low',
+                status: 'pending'
+            }
+        };
+
+        // Offer Letters Data
+        const offerLetters = [
+            {
+                id: 'OFFER001',
+                internName: 'Alex Turner',
+                position: 'Software Engineering Intern',
+                department: 'Engineering',
+                startDate: '2023-06-10',
+                duration: 12,
+                stipend: 1500,
+                supervisor: 'Sarah Johnson',
+                issueDate: '2023-05-15',
+                status: 'issued'
+            },
+            {
+                id: 'OFFER002',
+                internName: 'Emma Rodriguez',
+                position: 'UI/UX Design Intern',
+                department: 'Design',
+                startDate: '2023-06-20',
+                duration: 10,
+                stipend: 1400,
+                supervisor: 'Michael Chen',
+                issueDate: '2023-05-25',
+                status: 'issued'
+            },
+            {
+                id: 'OFFER003',
+                internName: 'David Kim',
+                position: 'Marketing Intern',
+                department: 'Marketing',
+                startDate: '2023-07-01',
+                duration: 8,
+                stipend: 1300,
+                supervisor: 'Lisa Anderson',
+                issueDate: '2023-06-10',
+                status: 'draft'
+            },
+            {
+                id: 'OFFER004',
+                internName: 'Sophia Garcia',
+                position: 'Finance Intern',
+                department: 'Finance',
+                startDate: '2023-06-15',
+                duration: 12,
+                stipend: 1450,
+                supervisor: 'Robert Davis',
+                issueDate: '2023-05-20',
+                status: 'issued'
+            },
+            {
+                id: 'OFFER005',
+                internName: 'James Wilson',
+                position: 'Data Science Intern',
+                department: 'Engineering',
+                startDate: '2023-07-05',
+                duration: 16,
+                stipend: 1600,
+                supervisor: 'Jennifer Wilson',
+                issueDate: '2023-06-01',
+                status: 'expired'
+            }
+        ];
+
+        // Certificates Data
+        const certificates = [
+            {
+                id: 'CERT001',
+                internName: 'Sarah Johnson',
+                program: 'Summer Marketing Internship',
+                completionDate: '2023-08-15',
+                skills: 'Market Research, Data Analysis, Campaign Management',
+                supervisor: 'Robert Davis'
+            },
+            {
+                id: 'CERT002',
+                internName: 'Alex Turner',
+                program: 'Engineering Internship Program',
+                completionDate: '2023-08-20',
+                skills: 'JavaScript, React, Node.js, Database Design',
+                supervisor: 'Jennifer Wilson'
+            },
+            {
+                id: 'CERT003',
+                internName: 'Emma Rodriguez',
+                program: 'UI/UX Design Internship',
+                completionDate: '2023-07-30',
+                skills: 'Figma, Prototyping, User Research',
+                supervisor: 'Michael Chen'
+            },
+            {
+                id: 'CERT004',
+                internName: 'James Wilson',
+                program: 'Finance Internship Program',
+                completionDate: '2023-08-10',
+                skills: 'Financial Analysis, Budgeting, Forecasting',
+                supervisor: 'Lisa Anderson'
+            },
+            {
+                id: 'CERT005',
+                internName: 'Sophia Garcia',
+                program: 'Human Resources Internship',
+                completionDate: '2023-07-25',
+                skills: 'Recruitment, Onboarding, Employee Engagement',
+                supervisor: 'David Kim'
+            }
+        ];
+
+        // Function to generate resume HTML
+        function generateResumeHTML(intern) {
+            return `
+                <div class="resume-header">
+                    <h2>${intern.name}</h2>
+                    <p>${intern.department} Intern</p>
+                    <p><i class="fas fa-envelope"></i> ${intern.email} | <i class="fas fa-phone"></i> ${intern.phone}</p>
+                </div>
+                
+                <div class="resume-section">
+                    <h3>Summary</h3>
+                    <p>${intern.about}</p>
+                </div>
+                
+                <div class="resume-section">
+                    <h3>Education</h3>
+                    <div class="resume-item">
+                        <h4>${intern.education}</h4>
+                        <p class="date">2019 - 2023</p>
+                        <p>GPA: 3.8/4.0 | Relevant Coursework: Advanced Programming, Algorithms, Database Systems</p>
+                    </div>
+                </div>
+                
+                <div class="resume-section">
+                    <h3>Skills</h3>
+                    <div class="resume-item">
+                        <h4>Technical Skills</h4>
+                        <p>${intern.skills}</p>
+                    </div>
+                    <div class="resume-item">
+                        <h4>Soft Skills</h4>
+                        <p>Problem Solving, Teamwork, Communication, Time Management</p>
+                    </div>
+                </div>
+                
+                <div class="resume-section">
+                    <h3>Projects</h3>
+                    <div class="resume-item">
+                        <h4>E-commerce Website</h4>
+                        <p>Developed a full-stack e-commerce platform using React and Node.js with payment integration</p>
+                    </div>
+                    <div class="resume-item">
+                        <h4>Task Management App</h4>
+                        <p>Created a task management application with real-time updates and team collaboration features</p>
+                    </div>
+                </div>
+                
+                <div class="resume-section">
+                    <h3>Certifications</h3>
+                    <div class="resume-item">
+                        <h4>Google IT Support Professional Certificate</h4>
+                        <p class="date">Issued May 2023</p>
+                    </div>
+                    <div class="resume-item">
+                        <h4>AWS Certified Cloud Practitioner</h4>
+                        <p class="date">Issued March 2023</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Function to render internships table with search and filter
+        function renderInternshipsTable(filter = 'all', searchTerm = '') {
+            const tableBody = document.getElementById('internshipsTableBody');
+            tableBody.innerHTML = '';
+            
+            let internsFound = false;
+            
+            Object.values(internsData).forEach(intern => {
+                // Check if the intern matches the status filter
+                const statusMatch = filter === 'all' || intern.status === filter;
+                
+                // Check if the intern matches the search term (case-insensitive)
+                const nameMatch = searchTerm === '' || 
+                                  intern.name.toLowerCase().includes(searchTerm.toLowerCase());
+                
+                if (statusMatch && nameMatch) {
+                    internsFound = true;
+                    const row = document.createElement('tr');
+                    row.setAttribute('data-id', intern.id);
+                    row.setAttribute('data-status', intern.status);
+                    
+                    // Count tasks for this intern
+                    const taskCount = intern.tasks.length;
+                    
+                    let actionButtons = '';
+                    
+                    if (intern.status === 'current') {
+                        actionButtons = `
+                            <div class="action-buttons">
+                                <button class="btn btn-primary btn-sm view-resume" data-id="${intern.id}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-info btn-sm download-offer" data-id="${intern.id}">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                                <button class="btn btn-success btn-sm complete-intern" data-id="${intern.id}">
+                                    Complete
+                                </button>
+                            </div>
+                        `;
+                    } else if (intern.status === 'completed') {
+                        actionButtons = `
+                            <div class="action-buttons">
+                                <button class="btn btn-primary btn-sm view-resume" data-id="${intern.id}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-info btn-sm download-cert" data-id="${intern.id}">
+                                    <i class="fas fa-certificate"></i>
+                                </button>
+                            </div>
+                        `;
+                    } else if (intern.status === 'pending') {
+                        actionButtons = `
+                            <div class="action-buttons">
+                                <button class="btn btn-primary btn-sm view-resume" data-id="${intern.id}">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn btn-info btn-sm download-offer" data-id="${intern.id}">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        `;
+                    }
+                    
+                    row.innerHTML = `
+                        <td>${intern.id}</td>
+                        <td><a href="#" class="intern-link" data-id="${intern.id}">${intern.name}</a></td>
+                        <td>${intern.email}</td>
+                        <td>${intern.department}</td>
+                        <td>${intern.startDate}</td>
+                        <td>${intern.endDate}</td>
+                        <td><span class="status ${intern.status}">${intern.status.charAt(0).toUpperCase() + intern.status.slice(1)}</span></td>
+                        <td><span class="badge">${taskCount}</span></td>
+                        <td>${actionButtons}</td>
+                    `;
+                    
+                    tableBody.appendChild(row);
+                }
+            });
+            
+            // If no interns found, show message
+            if (!internsFound) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="9">
+                            <div class="no-results">
+                                <i class="fas fa-search"></i>
+                                <h3>No interns found</h3>
+                                <p>Try adjusting your search or filter criteria</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }
+            
+            // Add event listeners to new elements
+            document.querySelectorAll('.intern-link').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    const internId = this.getAttribute('data-id');
+                    showInternDetails(internId);
+                });
+            });
+            
+            document.querySelectorAll('.view-resume').forEach(button => {
+                button.addEventListener('click', function() {
+                    const internId = this.getAttribute('data-id');
+                    const intern = internsData[internId];
+                    document.getElementById('resumeContentModal').innerHTML = generateResumeHTML(intern);
+                    document.getElementById('resumeModal').classList.add('active');
+                });
+            });
+            
+            document.querySelectorAll('.complete-intern').forEach(button => {
+                button.addEventListener('click', function() {
+                    const internId = this.getAttribute('data-id');
+                    internsData[internId].status = 'completed';
+                    renderInternshipsTable(
+                        document.querySelector('#internships .filter-btn.active').getAttribute('data-filter'),
+                        document.getElementById('searchInternInput').value
+                    );
+                    alert(`Internship for ${internsData[internId].name} marked as completed!`);
+                });
+            });
+            
+            document.querySelectorAll('.download-offer').forEach(button => {
+                button.addEventListener('click', function() {
+                    const internId = this.getAttribute('data-id');
+                    alert(`Offer letter for ${internsData[internId].name} downloaded!`);
+                });
+            });
+            
+            document.querySelectorAll('.download-cert').forEach(button => {
+                button.addEventListener('click', function() {
+                    const internId = this.getAttribute('data-id');
+                    alert(`Certificate for ${internsData[internId].name} downloaded!`);
+                });
+            });
+        }
+
+        // Function to render tasks table
+        function renderTasksTable() {
+            const tableBody = document.getElementById('taskTableBody');
+            tableBody.innerHTML = '';
+            
+            Object.values(tasksData).forEach(task => {
+                const row = document.createElement('tr');
+                row.setAttribute('data-id', task.id);
+                
+                const assignedIntern = internsData[task.assignedTo];
+                const assignedToName = assignedIntern ? assignedIntern.name : 'Unassigned';
+                
+                let statusClass = '';
+                let statusText = '';
+                
+                switch(task.status) {
+                    case 'completed':
+                        statusClass = 'approved';
+                        statusText = 'Completed';
+                        break;
+                    case 'in-progress':
+                        statusClass = 'pending';
+                        statusText = 'In Progress';
+                        break;
+                    case 'pending':
+                        statusClass = 'pending';
+                        statusText = 'Pending';
+                        break;
+                }
+                
+                row.innerHTML = `
+                    <td>${task.id}</td>
+                    <td>${task.title}</td>
+                    <td>${assignedToName}</td>
+                    <td>${task.dueDate}</td>
+                    <td><span class="status ${statusClass}">${statusText}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary btn-sm edit-task" data-id="${task.id}">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn btn-danger btn-sm delete-task" data-id="${task.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // Update total tasks count
+            const totalTasks = Object.keys(tasksData).length;
+            document.getElementById('totalTasksCount').textContent = totalTasks;
+            document.getElementById('totalTasksBadge').textContent = totalTasks;
+            
+            // Add event listeners
+            document.querySelectorAll('.edit-task').forEach(button => {
+                button.addEventListener('click', function() {
+                    const taskId = this.getAttribute('data-id');
+                    openEditTaskModal(taskId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-task').forEach(button => {
+                button.addEventListener('click', function() {
+                    const taskId = this.getAttribute('data-id');
+                    if(confirm('Are you sure you want to delete this task?')) {
+                        delete tasksData[taskId];
+                        renderTasksTable();
+                        alert('Task deleted successfully!');
+                    }
+                });
+            });
+        }
+
+        // Function to open edit task modal
+        function openEditTaskModal(taskId) {
+            const task = tasksData[taskId];
+            if (!task) return;
+            
+            document.getElementById('taskModalTitle').textContent = 'Edit Task';
+            document.getElementById('taskTitle').value = task.title;
+            document.getElementById('taskDescription').value = task.description;
+            document.getElementById('taskDueDate').value = task.dueDate;
+            document.getElementById('taskPriority').value = task.priority;
+            document.getElementById('taskStatus').value = task.status;
+            
+            // Populate intern dropdown
+            const internSelect = document.getElementById('taskIntern');
+            internSelect.innerHTML = '';
+            
+            Object.values(internsData).forEach(intern => {
+                const option = document.createElement('option');
+                option.value = intern.id;
+                option.textContent = intern.name;
+                option.selected = intern.id === task.assignedTo;
+                internSelect.appendChild(option);
+            });
+            
+            document.getElementById('taskModal').classList.add('active');
+        }
+function renderNotifications(filter = 'all', searchTerm = '') {
+    const notificationsContainer = document.getElementById('notificationsContainer');
+    notificationsContainer.innerHTML = '';
+
+    let filteredNotifs = filter === 'all' 
+        ? notificationsData 
+        : notificationsData.filter(notif => notif.type === filter);
+
+    if (searchTerm) {
+        const searchLower = searchTerm.toLowerCase();
+        filteredNotifs = filteredNotifs.filter(notif => 
+            notif.internName.toLowerCase().includes(searchLower)
+        );
+    }
+
+    filteredNotifs.forEach(notif => {
+        const notifElement = document.createElement('div');
+        notifElement.className = `notification ${notif.type}`;
+        notifElement.setAttribute('data-id', notif.id);
+        notifElement.setAttribute('data-intern-id', notif.internId);
+
+        let actionsHTML = ''; // 👈 Removed the buttons
+
+        notifElement.innerHTML = `
+            <div class="notification-icon">
+                <i class="fas fa-bell"></i>
+            </div>
+            <div class="notification-content">
+                <h4>${notif.title}</h4>
+                <p>${notif.message}</p>
+                <div class="notification-time">${notif.time}</div>
+                ${actionsHTML}
+            </div>
+        `;
+
+        notificationsContainer.appendChild(notifElement);
+
+        // Keep the content click listener if needed
+        const content = notifElement.querySelector('.notification-content');
+        content.addEventListener('click', function(e) {
+            if (e.target.tagName === 'BUTTON') return;
+            const internId = notifElement.getAttribute('data-intern-id');
+            showInternDetails(internId);
+        });
+
+        // 🚫 Removed approve/reject button logic here
+    });
+}
+        // Function to show intern details
+        function showInternDetails(internId) {
+            const intern = internsData[internId];
+            if (!intern) return;
+            
+            // Update intern details
+            document.getElementById('detail-name').textContent = intern.name;
+            document.getElementById('detail-email').textContent = intern.email;
+            document.getElementById('detail-phone').textContent = intern.phone;
+            document.getElementById('detail-department').textContent = intern.department;
+            document.getElementById('detail-startDate').textContent = intern.startDate;
+            document.getElementById('detail-endDate').textContent = intern.endDate;
+            document.getElementById('detail-supervisor').textContent = intern.supervisor;
+            document.getElementById('detail-skills').textContent = intern.skills;
+            document.getElementById('detail-education').textContent = intern.education;
+            document.getElementById('detail-about').textContent = intern.about;
+            
+            // Update avatar
+            document.getElementById('detail-avatar').src = intern.avatar;
+            
+            // Update status
+            const statusElement = document.getElementById('detail-status');
+            statusElement.textContent = intern.status.charAt(0).toUpperCase() + intern.status.slice(1);
+            statusElement.className = `intern-status status ${intern.status}`;
+            
+            // Update action buttons based on status
+            const actionButtons = document.getElementById('actionButtonsDetail');
+            actionButtons.innerHTML = '';
+            
+            if (intern.status === 'pending') {
+                actionButtons.innerHTML = `
+                    <button class="btn btn-success" id="approveInternBtn">
+                        <i class="fas fa-check-circle"></i> Approve
+                    </button>
+                    <button class="btn btn-danger" id="rejectInternBtn">
+                        <i class="fas fa-times-circle"></i> Reject
+                    </button>
+                    <button class="btn btn-primary" id="downloadResumeBtn">
+                        <i class="fas fa-download"></i> Download Resume
+                    </button>
+                    <button class="btn btn-info" id="downloadOfferBtn">
+                        <i class="fas fa-file-contract"></i> Download Offer
+                    </button>
+                    <button class="btn btn-warning" id="assignNewTaskBtn">
+                        <i class="fas fa-tasks"></i> Assign Task
+                    </button>
+                `;
+                
+                // Add event listeners for new buttons
+                document.getElementById('approveInternBtn').addEventListener('click', () => approveIntern(internId));
+                document.getElementById('rejectInternBtn').addEventListener('click', () => rejectIntern(internId));
+                document.getElementById('downloadResumeBtn').addEventListener('click', downloadResume);
+                document.getElementById('downloadOfferBtn').addEventListener('click', downloadOffer);
+                document.getElementById('assignNewTaskBtn').addEventListener('click', assignNewTask);
+            } else if (intern.status === 'current') {
+                actionButtons.innerHTML = `
+                    <button class="btn btn-success" id="completeInternBtn">
+                        <i class="fas fa-check-circle"></i> Mark Completed
+                    </button>
+                    <button class="btn btn-primary" id="downloadResumeBtn">
+                        <i class="fas fa-download"></i> Download Resume
+                    </button>
+                    <button class="btn btn-info" id="downloadOfferBtn">
+                        <i class="fas fa-file-contract"></i> Download Offer
+                    </button>
+                    <button class="btn btn-warning" id="assignNewTaskBtn">
+                        <i class="fas fa-tasks"></i> Assign Task
+                    </button>
+                `;
+                
+                // Add event listeners
+                document.getElementById('completeInternBtn').addEventListener('click', () => completeIntern(internId));
+                document.getElementById('downloadResumeBtn').addEventListener('click', downloadResume);
+                document.getElementById('downloadOfferBtn').addEventListener('click', downloadOffer);
+                document.getElementById('assignNewTaskBtn').addEventListener('click', assignNewTask);
+            } else if (intern.status === 'completed') {
+                actionButtons.innerHTML = `
+                    <button class="btn btn-success" disabled>
+                        <i class="fas fa-check-circle"></i> Completed
+                    </button>
+                    <button class="btn btn-primary" id="downloadResumeBtn">
+                        <i class="fas fa-download"></i> Download Resume
+                    </button>
+                    <button class="btn btn-info" id="downloadCertificateBtn">
+                        <i class="fas fa-certificate"></i> Download Certificate
+                    </button>
+                `;
+                document.getElementById('downloadResumeBtn').addEventListener('click', downloadResume);
+                document.getElementById('downloadCertificateBtn').addEventListener('click', downloadCertificate);
+            }
+            
+            // Update resume content
+            document.getElementById('resumeContent').innerHTML = generateResumeHTML(intern);
+            
+            // Update assigned tasks
+            const tasksContainer = document.getElementById('tasksContainer');
+            tasksContainer.innerHTML = '';
+            
+            intern.tasks.forEach(taskId => {
+                const task = tasksData[taskId];
+                if (task) {
+                    let statusClass = '';
+                    let statusText = '';
+                    
+                    switch(task.status) {
+                        case 'completed':
+                            statusClass = 'approved';
+                            statusText = 'Completed';
+                            break;
+                        case 'in-progress':
+                            statusClass = 'pending';
+                            statusText = 'In Progress';
+                            break;
+                        case 'pending':
+                            statusClass = 'pending';
+                            statusText = 'Pending';
+                            break;
+                    }
+                    
+                    const taskElement = document.createElement('div');
+                    taskElement.className = 'task-item';
+                    taskElement.innerHTML = `
+                        <div>
+                            <div class="task-title">${task.title}</div>
+                            <div class="task-due">Due: ${task.dueDate}</div>
+                        </div>
+                        <span class="task-status status ${statusClass}">${statusText}</span>
+                    `;
+                    tasksContainer.appendChild(taskElement);
+                }
+            });
+            
+            // If no tasks, show message
+            if (intern.tasks.length === 0) {
+                tasksContainer.innerHTML = '<div class="info-value">No tasks assigned</div>';
+            }
+            
+            // Show intern details page
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById('intern-details').classList.add('active');
+        }
+
+        // Approve intern
+        function approveIntern(internId) {
+            const intern = internsData[internId];
+            if (!intern) return;
+            
+            // Update intern status
+            intern.status = 'current';
+            
+            // Update UI
+            showInternDetails(internId);
+            
+            // Update notification
+            const notification = notificationsData.find(n => n.internId === internId);
+            if (notification) {
+                notification.type = 'approved';
+                notification.title = 'Application Approved';
+                notification.message = `${intern.name}'s application has been approved.`;
+            }
+            
+            // Re-render notifications if on notifications page
+            if (document.getElementById('notifications').classList.contains('active')) {
+                const currentFilter = document.querySelector('#notifications .filter-btn.active').getAttribute('data-filter');
+                renderNotifications(currentFilter, document.getElementById('searchNotification').value);
+            }
+            
+            // Re-render internships table
+            renderInternshipsTable(
+                document.querySelector('#internships .filter-btn.active').getAttribute('data-filter'),
+                document.getElementById('searchInternInput').value
+            );
+            
+            alert(`${intern.name} has been approved!`);
+        }
+
+        // Reject intern
+        function rejectIntern(internId) {
+            const intern = internsData[internId];
+            if (!intern) return;
+            
+            // Update notification
+            const notification = notificationsData.find(n => n.internId === internId);
+            if (notification) {
+                notification.type = 'rejected';
+                notification.title = 'Application Rejected';
+                notification.message = `${intern.name}'s application has been rejected.`;
+            }
+            
+            // Remove intern
+            delete internsData[internId];
+            
+            // Go back to internships page
+            document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+            document.getElementById('internships').classList.add('active');
+            
+            // Re-render notifications if on notifications page
+            if (document.getElementById('notifications').classList.contains('active')) {
+                const currentFilter = document.querySelector('#notifications .filter-btn.active').getAttribute('data-filter');
+                renderNotifications(currentFilter, document.getElementById('searchNotification').value);
+            }
+            
+            // Re-render internships table
+            renderInternshipsTable(
+                document.querySelector('#internships .filter-btn.active').getAttribute('data-filter'),
+                document.getElementById('searchInternInput').value
+            );
+            
+            alert(`${intern.name} has been rejected and removed.`);
+        }
+
+        // Complete intern
+        function completeIntern(internId) {
+            const intern = internsData[internId];
+            if (!intern) return;
+            
+            // Update intern status
+            intern.status = 'completed';
+            
+            // Update UI
+            showInternDetails(internId);
+            
+            // Re-render internships table
+            renderInternshipsTable(
+                document.querySelector('#internships .filter-btn.active').getAttribute('data-filter'),
+                document.getElementById('searchInternInput').value
+            );
+            
+            alert(`${intern.name} has been marked as completed!`);
+        }
+
+        // Download resume
+        function downloadResume() {
+            const nameElement = document.getElementById('detail-name');
+            const name = nameElement.textContent;
+            alert(`Resume for ${name} downloaded successfully!`);
+        }
+
+        // Download offer letter
+        function downloadOffer() {
+            const nameElement = document.getElementById('detail-name');
+            const name = nameElement.textContent;
+            alert(`Offer letter for ${name} downloaded successfully!`);
+        }
+
+        // Download certificate
+        function downloadCertificate() {
+            const nameElement = document.getElementById('detail-name');
+            const name = nameElement.textContent;
+            alert(`Certificate for ${name} downloaded successfully!`);
+        }
+
+        // Assign new task
+        function assignNewTask() {
+            document.getElementById('taskModalTitle').textContent = 'Assign New Task';
+            document.getElementById('taskForm').reset();
+            
+            // Populate intern dropdown
+            const internSelect = document.getElementById('taskIntern');
+            internSelect.innerHTML = '';
+            
+            Object.values(internsData).forEach(intern => {
+                if (intern.status === 'current' || intern.status === 'pending') {
+                    const option = document.createElement('option');
+                    option.value = intern.id;
+                    option.textContent = intern.name;
+                    internSelect.appendChild(option);
+                }
+            });
+            
+            // Set default values
+            const today = new Date();
+            const nextWeek = new Date(today);
+            nextWeek.setDate(today.getDate() + 7);
+            document.getElementById('taskDueDate').valueAsDate = nextWeek;
+            
+            document.getElementById('taskModal').classList.add('active');
+        }
+
+        // Function to render offer letters table
+        function renderOfferLetters(searchTerm = '') {
+            const tableBody = document.getElementById('offerTableBody');
+            tableBody.innerHTML = '';
+            
+            // Update offer count
+            document.getElementById('offerCount').textContent = offerLetters.length;
+            
+            // Filter offer letters based on search term
+            const filteredOffers = searchTerm 
+                ? offerLetters.filter(offer => 
+                    offer.internName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    offer.position.toLowerCase().includes(searchTerm.toLowerCase()))
+                : offerLetters;
+            
+            if (filteredOffers.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="7">
+                            <div class="no-results">
+                                <i class="fas fa-search"></i>
+                                <h3>No offer letters found</h3>
+                                <p>Try adjusting your search criteria</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            filteredOffers.forEach(offer => {
+                const row = document.createElement('tr');
+                row.setAttribute('data-id', offer.id);
+                
+                // Format issue date
+                const issueDate = new Date(offer.issueDate);
+                const formattedDate = issueDate.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+                
+                // Format status
+                let statusClass = '';
+                let statusText = '';
+                switch(offer.status) {
+                    case 'issued':
+                        statusClass = 'issued';
+                        statusText = 'Issued';
+                        break;
+                    case 'draft':
+                        statusClass = 'draft';
+                        statusText = 'Draft';
+                        break;
+                    case 'expired':
+                        statusClass = 'expired';
+                        statusText = 'Expired';
+                        break;
+                }
+                
+                row.innerHTML = `
+                    <td>${offer.id}</td>
+                    <td>${offer.internName}</td>
+                    <td>${offer.position}</td>
+                    <td>${offer.department}</td>
+                    <td>${formattedDate}</td>
+                    <td><span class="status ${statusClass}">${statusText}</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary btn-sm view-offer" data-id="${offer.id}">
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn btn-success btn-sm download-offer" data-id="${offer.id}">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="btn btn-danger btn-sm delete-offer" data-id="${offer.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // Add event listeners to new buttons
+            document.querySelectorAll('.view-offer').forEach(button => {
+                button.addEventListener('click', function() {
+                    const offerId = this.getAttribute('data-id');
+                    const offer = offerLetters.find(o => o.id === offerId);
+                    if (offer) {
+                        showOfferPreview(offer);
+                    }
+                });
+            });
+            
+            document.querySelectorAll('.download-offer').forEach(button => {
+                button.addEventListener('click', function() {
+                    const offerId = this.getAttribute('data-id');
+                    const offer = offerLetters.find(o => o.id === offerId);
+                    if (offer) {
+                        downloadOfferAsPDF(offer);
+                    }
+                });
+            });
+            
+            document.querySelectorAll('.delete-offer').forEach(button => {
+                button.addEventListener('click', function() {
+                    const offerId = this.getAttribute('data-id');
+                    deleteOffer(offerId);
+                });
+            });
+        }
+        
+        // Function to delete offer letter
+        function deleteOffer(offerId) {
+            if (confirm('Are you sure you want to delete this offer letter?')) {
+                const index = offerLetters.findIndex(o => o.id === offerId);
+                if (index !== -1) {
+                    offerLetters.splice(index, 1);
+                    renderOfferLetters(document.getElementById('searchOfferInput').value);
+                    alert('Offer letter deleted successfully!');
+                }
+            }
+        }
+        
+        // Function to render certificates table
+        function renderCertificates(searchTerm = '') {
+            const tableBody = document.getElementById('certTableBody');
+            tableBody.innerHTML = '';
+            
+            // Update certificate count
+            document.getElementById('certCount').textContent = certificates.length;
+            
+            // Filter certificates based on search term
+            const filteredCerts = searchTerm 
+                ? certificates.filter(cert => 
+                    cert.internName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                    cert.program.toLowerCase().includes(searchTerm.toLowerCase()))
+                : certificates;
+            
+            if (filteredCerts.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5">
+                            <div class="no-results">
+                                <i class="fas fa-search"></i>
+                                <h3>No certificates found</h3>
+                                <p>Try adjusting your search criteria</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            filteredCerts.forEach(cert => {
+                const row = document.createElement('tr');
+                row.setAttribute('data-id', cert.id);
+                
+                // Format completion date
+                const completionDate = new Date(cert.completionDate);
+                const formattedDate = completionDate.toLocaleDateString('en-US', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+                
+                row.innerHTML = `
+                    <td>${cert.id}</td>
+                    <td>${cert.internName}</td>
+                    <td>${cert.program}</td>
+                    <td>${formattedDate}</td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-primary btn-sm download-cert" data-id="${cert.id}">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button class="btn btn-danger btn-sm delete-cert" data-id="${cert.id}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                
+                tableBody.appendChild(row);
+            });
+            
+            // Add event listeners to new buttons
+            document.querySelectorAll('.download-cert').forEach(button => {
+                button.addEventListener('click', function() {
+                    const certId = this.getAttribute('data-id');
+                    const certificate = certificates.find(c => c.id === certId);
+                    if (certificate) {
+                        showCertificate(certificate);
+                    }
+                });
+            });
+            
+            document.querySelectorAll('.delete-cert').forEach(button => {
+                button.addEventListener('click', function() {
+                    const certId = this.getAttribute('data-id');
+                    deleteCertificate(certId);
+                });
+            });
+        }
+        
+        // Function to delete certificate
+        function deleteCertificate(certId) {
+            if (confirm('Are you sure you want to delete this certificate?')) {
+                const index = certificates.findIndex(c => c.id === certId);
+                if (index !== -1) {
+                    certificates.splice(index, 1);
+                    renderCertificates(document.getElementById('searchCertInput').value);
+                    alert('Certificate deleted successfully!');
+                }
+            }
+        }
+        
+        // Function to show offer preview
+        function showOfferPreview(offer) {
+            const previewContent = document.getElementById('previewDocument');
+            
+            // Format dates
+            const startDate = new Date(offer.startDate);
+            const issueDate = new Date(offer.issueDate);
+            
+            const formattedStartDate = startDate.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            const formattedIssueDate = issueDate.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            previewContent.innerHTML = `
+                <div class="letter-content">
+                    <div class="letter-header">
+                        <h2>Internship Offer Letter</h2>
+                    </div>
+                    <div class="letter-date">
+                        <p>Date: ${formattedIssueDate}</p>
+                    </div>
+                    <div class="letter-body">
+                        <p>Dear ${offer.internName},</p>
+                        <p>We are pleased to offer you the position of ${offer.position} Intern in our ${offer.department} department, commencing on ${formattedStartDate} for a duration of ${offer.duration} weeks.</p>
+                        <p>During your internship, you will receive a stipend of $${offer.stipend} per month. Your supervisor will be ${offer.supervisor}.</p>
+                        <p>We are pleased to offer you an internship position in our organization. During your internship, you will be working on challenging projects and will be mentored by experienced professionals. This internship will provide you with valuable industry experience and skill development opportunities.</p>
+                        <p>By accepting this offer, you agree to abide by all company policies and procedures. The internship is subject to satisfactory performance and adherence to company rules. The company reserves the right to terminate the internship at any time for misconduct or poor performance.</p>
+                        <p>We look forward to having you join our team and contribute to our organization's success.</p>
+                    </div>
+                    <div class="letter-signature">
+                        <p>Sincerely,</p>
+                        <p><strong>John Doe</strong></p>
+                        <p>Internship Program Director</p>
+                    </div>
+                    <div class="letter-footer">
+                        <p>Company Name: Intern Manager Inc.</p>
+                        <p>Address: 123 Business Park, New York, NY 10001</p>
+                        <p>Phone: (555) 123-4567 | Email: hr@internmanager.com</p>
+                    </div>
+                </div>
+            `;
+            
+            // Set download action
+            document.getElementById('downloadPdf').onclick = () => downloadOfferAsPDF(offer);
+            
+            // Show preview
+            document.getElementById('previewContainer').style.display = 'block';
+        }
+        
+        // Function to show certificate in preview
+        function showCertificate(certData) {
+            // Create a clone of the template
+            const template = document.getElementById('certificateTemplate');
+            const clone = template.cloneNode(true);
+            clone.style.display = 'block';
+            
+            // Populate with data
+            clone.querySelector('#certificateNameDisplay').textContent = certData.internName;
+            clone.querySelector('#programDisplay').textContent = certData.program;
+            
+            const completionDate = new Date(certData.completionDate);
+            clone.querySelector('#completionDateDisplay').textContent = completionDate.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            clone.querySelector('#skillsDisplay').textContent = certData.skills || "Teamwork, Problem Solving, Communication";
+            clone.querySelector('#supervisorDisplay').textContent = certData.supervisor;
+            
+            // Show in preview
+            const previewDocument = document.getElementById('previewDocument');
+            previewDocument.innerHTML = '';
+            previewDocument.appendChild(clone);
+            
+            // Set download action
+            document.getElementById('downloadPdf').onclick = () => generatePdf(clone);
+            
+            // Show preview
+            document.getElementById('previewContainer').style.display = 'block';
+        }
+        
+        // Function to download offer as PDF
+        function downloadOfferAsPDF(offer) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            
+            // Create a temporary element for PDF generation
+            const tempElement = document.createElement('div');
+            tempElement.style.position = 'absolute';
+            tempElement.style.left = '-9999px';
+            tempElement.style.width = '210mm';
+            
+            // Format dates
+            const startDate = new Date(offer.startDate);
+            const issueDate = new Date(offer.issueDate);
+            
+            const formattedStartDate = startDate.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            const formattedIssueDate = issueDate.toLocaleDateString('en-US', { 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            });
+            
+            tempElement.innerHTML = `
+                <div class="letter-content" style="padding: 20mm; font-family: 'Times New Roman', Times, serif; line-height: 1.6;">
+                    <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #4361ee; padding-bottom: 20px;">
+                        <h2 style="color: #4361ee; margin-bottom: 5px; font-size: 28px;">Internship Offer Letter</h2>
+                    </div>
+                    <div style="text-align: right; margin-bottom: 20px;">
+                        <p>Date: ${formattedIssueDate}</p>
+                    </div>
+                    <div style="margin-bottom: 30px;">
+                        <p>Dear ${offer.internName},</p>
+                        <p>We are pleased to offer you the position of ${offer.position} Intern in our ${offer.department} department, commencing on ${formattedStartDate} for a duration of ${offer.duration} weeks.</p>
+                        <p>During your internship, you will receive a stipend of $${offer.stipend} per month. Your supervisor will be ${offer.supervisor}.</p>
+                        <p>We are pleased to offer you an internship position in our organization. During your internship, you will be working on challenging projects and will be mentored by experienced professionals. This internship will provide you with valuable industry experience and skill development opportunities.</p>
+                        <p>By accepting this offer, you agree to abide by all company policies and procedures. The internship is subject to satisfactory performance and adherence to company rules. The company reserves the right to terminate the internship at any time for misconduct or poor performance.</p>
+                        <p>We look forward to having you join our team and contribute to our organization's success.</p>
+                    </div>
+                    <div style="margin-top: 50px; border-top: 1px solid #ccc; padding-top: 15px; width: 300px;">
+                        <p>Sincerely,</p>
+                        <p><strong>John Doe</strong></p>
+                        <p>Internship Program Director</p>
+                    </div>
+                    <div style="margin-top: 40px; font-style: italic; font-size: 14px; color: #666;">
+                        <p>Company Name: Intern Manager Inc.</p>
+                        <p>Address: 123 Business Park, New York, NY 10001</p>
+                        <p>Phone: (555) 123-4567 | Email: hr@internmanager.com</p>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(tempElement);
+            
+            html2canvas(tempElement, {
+                scale: 2,
+                useCORS: true,
+                logging: false
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const imgWidth = doc.internal.pageSize.getWidth();
+                const imgHeight = canvas.height * imgWidth / canvas.width;
+                
+                doc.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+                doc.save(`offer-letter-${offer.internName.replace(/\s+/g, '-').toLowerCase()}.pdf`);
+                
+                // Remove temporary element
+                document.body.removeChild(tempElement);
+            });
+        }
+        
+        // Function to generate PDF from element
+        function generatePdf(element) {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            
+            html2canvas(element, {
+                scale: 2,
+                useCORS: true,
+                logging: false,
+                allowTaint: true
+            }).then(canvas => {
+                const imgData = canvas.toDataURL('image/png');
+                const imgWidth = doc.internal.pageSize.getWidth();
+                const imgHeight = canvas.height * imgWidth / canvas.width;
+                
+                doc.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+                doc.save(`certificate-${document.getElementById('certificateNameDisplay').textContent.replace(/\s+/g, '-').toLowerCase()}.pdf`);
+            });
+        }
+        
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            // Navigation
+            document.querySelectorAll('.sidebar-menu a').forEach(link => {
+                link.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    // Remove active class from all links
+                    document.querySelectorAll('.sidebar-menu a').forEach(a => {
+                        a.classList.remove('active');
+                    });
+                    
+                    // Add active class to clicked link
+                    this.classList.add('active');
+                    
+                    // Hide all pages
+                    document.querySelectorAll('.page').forEach(page => {
+                        page.classList.remove('active');
+                    });
+                    
+                    // Show the selected page
+                    const pageId = this.getAttribute('data-page');
+                    if(pageId) {
+                        document.getElementById(pageId).classList.add('active');
+                    }
+                    
+                    // Close sidebar on mobile after selection
+                    if(window.innerWidth < 768) {
+                        document.getElementById('sidebar').classList.remove('active');
+                        document.getElementById('overlay').style.display = 'none';
+                    }
+                });
+            });
+
+            // Logout functionality
+            document.getElementById('logout').addEventListener('click', function(e) {
+                e.preventDefault();
+                if(confirm('Are you sure you want to logout?')) {
+                    alert('You have been logged out successfully.');
+                }
+            });
+
+            // Mobile menu toggle
+            const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('overlay');
+
+            mobileMenuBtn.addEventListener('click', () => {
+                sidebar.classList.toggle('active');
+                overlay.style.display = sidebar.classList.contains('active') ? 'block' : 'none';
+            });
+
+            // Close sidebar when clicking on overlay
+            overlay.addEventListener('click', () => {
+                sidebar.classList.remove('active');
+                overlay.style.display = 'none';
+            });
+
+            // Back to internships page
+            document.getElementById('backToInternships').addEventListener('click', () => {
+                document.querySelectorAll('.page').forEach(page => page.classList.remove('active'));
+                document.getElementById('internships').classList.add('active');
+            });
+
+            // Resume Modal functionality
+            const resumeModal = document.getElementById('resumeModal');
+            const closeResumeModal = document.getElementById('closeResumeModal');
+            
+            closeResumeModal.addEventListener('click', () => {
+                resumeModal.classList.remove('active');
+            });
+
+            // Task Modal functionality
+            const taskModal = document.getElementById('taskModal');
+            const closeTaskModal = document.getElementById('closeTaskModal');
+            const cancelTask = document.getElementById('cancelTask');
+            const taskForm = document.getElementById('taskForm');
+            
+            // Close Task Modal
+            closeTaskModal.addEventListener('click', () => {
+                taskModal.classList.remove('active');
+            });
+            
+            cancelTask.addEventListener('click', () => {
+                taskModal.classList.remove('active');
+            });
+            
+            // Handle task form submission
+            taskForm.addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const title = document.getElementById('taskTitle').value;
+                const description = document.getElementById('taskDescription').value;
+                const dueDate = document.getElementById('taskDueDate').value;
+                const priority = document.getElementById('taskPriority').value;
+                const status = document.getElementById('taskStatus').value;
+                const internId = document.getElementById('taskIntern').value;
+                
+                // Get intern
+                const intern = internsData[internId];
+                if (!intern) return;
+                
+                // Generate task ID
+                const taskId = 'TASK' + String(Object.keys(tasksData).length + 1).padStart(3, '0');
+                
+                // Create new task
+                tasksData[taskId] = {
+                    id: taskId,
+                    title: title,
+                    description: description,
+                    assignedTo: internId,
+                    dueDate: dueDate,
+                    priority: priority,
+                    status: status
+                };
+                
+                // Add task to intern
+                intern.tasks.push(taskId);
+                
+                alert(`Task "${title}" assigned to ${intern.name} successfully!`);
+                
+                // Close modal
+                taskModal.classList.remove('active');
+                
+                // Refresh data displays
+                renderInternshipsTable(
+                    document.querySelector('#internships .filter-btn.active').getAttribute('data-filter'),
+                    document.getElementById('searchInternInput').value
+                );
+                renderTasksTable();
+                
+                // If on intern details page, refresh it
+                if (document.getElementById('intern-details').classList.contains('active')) {
+                    showInternDetails(internId);
+                }
+            });
+
+            // Add new task button
+            document.getElementById('addTaskBtn').addEventListener('click', assignNewTask);
+            
+            // Internship Filtering Functionality
+            const filterButtons = document.querySelectorAll('#internships .filter-btn');
+            
+            filterButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // Remove active class from all buttons
+                    filterButtons.forEach(btn => btn.classList.remove('active'));
+                    
+                    // Add active class to clicked button
+                    this.classList.add('active');
+                    
+                    const filter = this.getAttribute('data-filter');
+                    const searchTerm = document.getElementById('searchInternInput').value;
+                    renderInternshipsTable(filter, searchTerm);
+                });
+            });
+            
+            // Internship Search Functionality
+            const searchInternInput = document.getElementById('searchInternInput');
+            
+            searchInternInput.addEventListener('input', function() {
+                const searchTerm = this.value;
+                const filter = document.querySelector('#internships .filter-btn.active').getAttribute('data-filter');
+                renderInternshipsTable(filter, searchTerm);
+            });
+            
+            // Notifications Filtering
+            const notifFilterButtons = document.querySelectorAll('#notifications .filter-btn');
+            
+            notifFilterButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    // Remove active class from all buttons
+                    notifFilterButtons.forEach(btn => btn.classList.remove('active'));
+                    
+                    // Add active class to clicked button
+                    this.classList.add('active');
+                    
+                    const filter = this.getAttribute('data-filter');
+                    renderNotifications(filter, document.getElementById('searchNotification').value);
+                });
+            });
+            
+            // Notifications Search
+            const searchNotificationBtn = document.getElementById('searchNotificationBtn');
+            const searchNotificationInput = document.getElementById('searchNotification');
+            
+            searchNotificationBtn.addEventListener('click', function() {
+                const searchTerm = searchNotificationInput.value;
+                const filter = document.querySelector('#notifications .filter-btn.active').getAttribute('data-filter');
+                renderNotifications(filter, searchTerm);
+            });
+            
+            // Offer Letter Modal functionality
+            const offerModal = document.getElementById('offerModal');
+            const addOfferBtn = document.getElementById('addOfferBtn');
+            const closeOfferModal = document.getElementById('closeOfferModal');
+            const cancelOffer = document.getElementById('cancelOffer');
+            const saveOffer = document.getElementById('saveOffer');
+            const previewOffer = document.getElementById('previewOffer');
+            
+            // Open modal
+            addOfferBtn.addEventListener('click', () => {
+                document.getElementById('offerModalTitle').textContent = 'Create New Offer Letter';
+                document.getElementById('offerForm').reset();
+                
+                // Set default values
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('startDate').value = today;
+                document.getElementById('duration').value = '12';
+                document.getElementById('stipend').value = '1500';
+                
+                // Update preview
+                updateOfferPreview();
+                
+                offerModal.classList.add('active');
+            });
+            
+            // Close modal
+            closeOfferModal.addEventListener('click', () => {
+                offerModal.classList.remove('active');
+            });
+            
+            cancelOffer.addEventListener('click', () => {
+                offerModal.classList.remove('active');
+            });
+            
+            // Save offer
+            saveOffer.addEventListener('click', () => {
+                if (!validateOfferForm()) return;
+                
+                const newOffer = {
+                    id: 'OFFER' + String(offerLetters.length + 1).padStart(3, '0'),
+                    internName: document.getElementById('internName').value,
+                    position: document.getElementById('position').value,
+                    department: document.getElementById('department').value,
+                    startDate: document.getElementById('startDate').value,
+                    duration: parseInt(document.getElementById('duration').value),
+                    stipend: parseInt(document.getElementById('stipend').value),
+                    supervisor: document.getElementById('supervisor').value,
+                    issueDate: new Date().toISOString().split('T')[0],
+                    status: 'draft'
+                };
+                
+                // Add to data array
+                offerLetters.push(newOffer);
+                
+                // Re-render table
+                renderOfferLetters(document.getElementById('searchOfferInput').value);
+                
+                // Close modal
+                offerModal.classList.remove('active');
+                alert('Offer letter created successfully!');
+            });
+            
+            // Preview offer
+            previewOffer.addEventListener('click', () => {
+                if (!validateOfferForm()) return;
+                
+                const newOffer = {
+                    id: 'OFFER' + String(offerLetters.length + 1).padStart(3, '0'),
+                    internName: document.getElementById('internName').value,
+                    position: document.getElementById('position').value,
+                    department: document.getElementById('department').value,
+                    startDate: document.getElementById('startDate').value,
+                    duration: parseInt(document.getElementById('duration').value),
+                    stipend: parseInt(document.getElementById('stipend').value),
+                    supervisor: document.getElementById('supervisor').value,
+                    issueDate: new Date().toISOString().split('T')[0],
+                    status: 'draft'
+                };
+                
+                showOfferPreview(newOffer);
+            });
+            
+            // Certificate Modal functionality
+            const certModal = document.getElementById('certModal');
+            const addCertBtn = document.getElementById('addCertBtn');
+            const closeCertModal = document.getElementById('closeCertModal');
+            const cancelCert = document.getElementById('cancelCert');
+            const saveCert = document.getElementById('saveCert');
+            
+            // Open modal
+            addCertBtn.addEventListener('click', () => {
+                certModal.classList.add('active');
+                // Set today's date as default completion date
+                const today = new Date().toISOString().split('T')[0];
+                document.getElementById('completionDate').value = today;
+            });
+            
+            // Close modal
+            closeCertModal.addEventListener('click', () => {
+                certModal.classList.remove('active');
+            });
+            
+            cancelCert.addEventListener('click', () => {
+                certModal.classList.remove('active');
+            });
+            
+            // Save certificate
+            saveCert.addEventListener('click', () => {
+                if (!validateCertForm()) return;
+                
+                const newCert = {
+                    id: 'CERT' + String(certificates.length + 1).padStart(3, '0'),
+                    internName: document.getElementById('certInternName').value,
+                    program: document.getElementById('programName').value,
+                    completionDate: document.getElementById('completionDate').value,
+                    skills: document.getElementById('skills').value,
+                    supervisor: document.getElementById('supervisor').value
+                };
+                
+                // Add to data array
+                certificates.push(newCert);
+                
+                // Re-render table
+                renderCertificates(document.getElementById('searchCertInput').value);
+                
+                // Close modal
+                certModal.classList.remove('active');
+                alert('Certificate created successfully!');
+            });
+            
+            // Search functionality
+            document.getElementById('searchOfferInput').addEventListener('input', function() {
+                renderOfferLetters(this.value);
+            });
+            
+            document.getElementById('searchCertInput').addEventListener('input', function() {
+                renderCertificates(this.value);
+            });
+            
+            // Close preview
+            document.getElementById('closePreview').addEventListener('click', () => {
+                document.getElementById('previewContainer').style.display = 'none';
+            });
+            
+            // Close modals when clicking outside
+            window.addEventListener('click', (e) => {
+                if(e.target === resumeModal) resumeModal.classList.remove('active');
+                if(e.target === taskModal) taskModal.classList.remove('active');
+                if(e.target === offerModal) offerModal.classList.remove('active');
+                if(e.target === certModal) certModal.classList.remove('active');
+                if(e.target === document.getElementById('previewContainer')) {
+                    document.getElementById('previewContainer').style.display = 'none';
+                }
+            });
+            
+            // Initial render of data
+            renderInternshipsTable('all', '');
+            renderNotifications('all');
+            renderTasksTable();
+            renderOfferLetters();
+            renderCertificates();
+        });
+        
+        // Function to validate offer form
+        function validateOfferForm() {
+            let isValid = true;
+            
+            // Reset error messages
+            document.querySelectorAll('.error-message').forEach(el => {
+                el.style.display = 'none';
+            });
+            
+            // Validate intern name
+            if (!document.getElementById('internName').value.trim()) {
+                document.getElementById('internNameError').style.display = 'block';
+                isValid = false;
+            }
+            
+            // Validate position
+            if (!document.getElementById('position').value.trim()) {
+                document.getElementById('positionError').style.display = 'block';
+                isValid = false;
+            }
+            
+            // Validate department
+            if (!document.getElementById('department').value) {
+                document.getElementById('departmentError').style.display = 'block';
+                isValid = false;
+            }
+            
+            // Validate start date
+            if (!document.getElementById('startDate').value) {
+                document.getElementById('startDateError').style.display = 'block';
+                isValid = false;
+            }
+            
+            // Validate duration
+            const duration = parseInt(document.getElementById('duration').value);
+            if (isNaN(duration)) {
+                document.getElementById('durationError').style.display = 'block';
+                isValid = false;
+            } else if (duration < 4 || duration > 52) {
+                document.getElementById('durationError').style.display = 'block';
+                isValid = false;
+            }
+            
+            // Validate stipend
+            const stipend = parseInt(document.getElementById('stipend').value);
+            if (isNaN(stipend)) {
+                document.getElementById('stipendError').style.display = 'block';
+                isValid = false;
+            } else if (stipend < 0) {
+                document.getElementById('stipendError').style.display = 'block';
+                isValid = false;
+            }
+            
+            // Validate supervisor
+            if (!document.getElementById('supervisor').value.trim()) {
+                document.getElementById('supervisorError').style.display = 'block';
+                isValid = false;
+            }
+            
+            return isValid;
+        }
+        
+        // Function to validate certificate form
+        function validateCertForm() {
+            let isValid = true;
+            
+            // Reset error messages
+            document.querySelectorAll('.error-message').forEach(el => {
+                el.style.display = 'none';
+            });
+            
+            // Validate intern name
+            if (!document.getElementById('certInternName').value.trim()) {
+                document.getElementById('certNameError').style.display = 'block';
+                isValid = false;
+            }
+            
+            // Validate program name
+            if (!document.getElementById('programName').value.trim()) {
+                document.getElementById('programError').style.display = 'block';
+                isValid = false;
+            }
+            
+            // Validate completion date
+            if (!document.getElementById('completionDate').value) {
+                document.getElementById('completionDateError').style.display = 'block';
+                isValid = false;
+            }
+            
+            // Validate supervisor
+            if (!document.getElementById('supervisor').value.trim()) {
+                document.getElementById('supervisorError').style.display = 'block';
+                isValid = false;
+            }
+            
+            return isValid;
+        }
+        
+        // Function to update offer preview
+        function updateOfferPreview() {
+            document.getElementById('previewName').textContent = 
+                document.getElementById('internName').value || '[Intern Name]';
+                
+            document.getElementById('previewPosition').textContent = 
+                document.getElementById('position').value || '[Position]';
+                
+            document.getElementById('previewDepartment').textContent = 
+                document.getElementById('department').value || '[Department]';
+                
+            const startDate = document.getElementById('startDate').value;
+            if (startDate) {
+                const dateObj = new Date(startDate);
+                document.getElementById('previewStartDate').textContent = 
+                    dateObj.toLocaleDateString('en-US', { 
+                        year: 'numeric', 
+                        month: 'long', 
+                        day: 'numeric' 
+                    });
+            } else {
+                document.getElementById('previewStartDate').textContent = '[Start Date]';
+            }
+            
+            document.getElementById('previewDuration').textContent = 
+                document.getElementById('duration').value || '[Duration]';
+                
+            document.getElementById('previewStipend').textContent = 
+                document.getElementById('stipend').value || '[Stipend]';
+                
+            document.getElementById('previewSupervisor').textContent = 
+                document.getElementById('supervisor').value || '[Supervisor Name]';
+                
+            document.getElementById('previewDetails').textContent = 
+                document.getElementById('offerDetails').value || '[Offer Details]';
+                
+            document.getElementById('previewTerms').textContent = 
+                document.getElementById('terms').value || '[Terms and Conditions]';
+                
+            // Set preview date to today
+            const today = new Date();
+            document.getElementById('previewDate').textContent = 
+                `Date: ${today.toLocaleDateString('en-US', { 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric' 
+                })}`;
+        }
+        
+        // Form input listeners to update preview
+        document.querySelectorAll('#offerForm input, #offerForm select, #offerForm textarea').forEach(input => {
+            input.addEventListener('input', updateOfferPreview);
+        });
+          // Add Intern Modal
+        const addInternModal = document.getElementById('addInternModal');
+        const addInternBtn = document.getElementById('addInternBtn');
+        const closeAddInternModal = document.getElementById('closeAddInternModal');
+        const cancelAddIntern = document.getElementById('cancelAddIntern');
+        const addInternForm = document.getElementById('addInternForm');
+        
+        // Open Add Intern Modal
+        addInternBtn.addEventListener('click', () => {
+            addInternForm.reset();
+            addInternModal.classList.add('active');
+        });
+        
+        // Close Add Intern Modal
+        closeAddInternModal.addEventListener('click', () => {
+            addInternModal.classList.remove('active');
+        });
+        
+    </script>
+</body>
+</html>
